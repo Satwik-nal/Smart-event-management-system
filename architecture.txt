@@ -1,0 +1,21 @@
+================================================================================
+         SMART EVENT MANAGEMENT SYSTEM (SEMS) - SYSTEM ARCHITECTURE
+================================================================================
+
+1. LAYERED MODULAR ARCHITECTURE
+   Frontend (React + TypeScript + Tailwind [#4F46E5 / #F59E0B / #F9FAFB])
+       --> REST JSON + Bearer JWT
+   API & Security Layer (Spring Security + Controllers)
+       --> DTO Records
+   OOP Domain & Service Layer (Java 21 + Spring Boot 3)
+       - Inheritance: User -> Admin | Organizer | Attendee
+                      Event -> Workshop | Hackathon | CulturalEvent
+       - Polymorphism: calculateFee(), getEventRules(), PricingStrategy, PaymentProcessor
+       - Encapsulation: TicketTier.register(int) / TicketTier.cancel(int) + @Version
+       - Abstraction: NotificationService -> EmailNotificationService | SmsNotificationService
+       - Smart Services: Venue Clash Detection, Auto-Waitlist Promotion,
+                         QR Check-In, OpenPDF CertificateService,
+                         FeedbackService, RecommendationService, EventReminderScheduler
+       --> Spring Data JPA / Hibernate
+   MySQL 8+ (sems_db - InnoDB ACID Transactions, Row Locking, Foreign Keys)
+================================================================================
