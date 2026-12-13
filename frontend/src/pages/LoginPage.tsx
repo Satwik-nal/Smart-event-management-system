@@ -8,13 +8,23 @@ export const LoginPage: React.FC = () => {
   const { setSession } = useAuth();
   const navigate = useNavigate();
   const [isRegister, setIsRegister] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('alice@sems.io');
-  const [password, setPassword] = useState('Password@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('ATTENDEE');
   const [organizationName, setOrganizationName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const completeLogin = (authUser: Awaited<ReturnType<typeof authApi.login>>) => {
+    setEmail('');
+    setPassword('');
+    setSession(authUser);
+    if (authUser.role === 'ADMIN') navigate('/admin');
+    else if (authUser.role === 'ORGANIZER') navigate('/organizer');
+    else navigate('/');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,24 +41,23 @@ export const LoginPage: React.FC = () => {
             interests: ['AI', 'Workshop', 'Java'],
           })
         : await authApi.login(email, password);
-      setSession(authUser);
-      if (authUser.role === 'ADMIN') navigate('/admin');
-      else if (authUser.role === 'ORGANIZER') navigate('/organizer');
-      else navigate('/');
+      completeLogin(authUser);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Authentication failed';
+        'This email is not registered. Please sign up first to login.';
       setError(msg);
     } finally {
       setLoading(false);
     }
   };
 
-  const fillDemo = (demoEmail: string) => {
+  const selectLoginRole = (loginRole: Role) => {
     setIsRegister(false);
-    setEmail(demoEmail);
-    setPassword('Password@123');
+    setSelectedRole(loginRole);
+    setEmail('');
+    setPassword('');
+    setError('');
   };
 
   return (
@@ -62,29 +71,35 @@ export const LoginPage: React.FC = () => {
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => fillDemo('alice@sems.io')}
-              className="rounded-lg bg-[#F59E0B] px-2.5 py-1 text-xs font-bold text-[#111827]"
+              onClick={() => selectLoginRole('ATTENDEE')}
+              className={`rounded-lg bg-[#F59E0B] px-2.5 py-1 text-xs font-bold text-[#111827] transition ${
+                selectedRole === 'ATTENDEE' ? 'ring-2 ring-[#111827] ring-offset-1' : 'opacity-90 hover:opacity-100'
+              }`}
             >
               Demo Attendee
             </button>
             <button
               type="button"
-              onClick={() => fillDemo('organizer@sems.io')}
-              className="rounded-lg bg-[#4F46E5] px-2.5 py-1 text-xs font-semibold text-white"
+              onClick={() => selectLoginRole('ORGANIZER')}
+              className={`rounded-lg bg-[#4F46E5] px-2.5 py-1 text-xs font-semibold text-white transition ${
+                selectedRole === 'ORGANIZER' ? 'ring-2 ring-[#111827] ring-offset-1' : 'opacity-90 hover:opacity-100'
+              }`}
             >
               Demo Organizer
             </button>
             <button
               type="button"
-              onClick={() => fillDemo('admin@sems.io')}
-              className="rounded-lg bg-[#111827] px-2.5 py-1 text-xs font-semibold text-white"
+              onClick={() => selectLoginRole('ADMIN')}
+              className={`rounded-lg bg-[#111827] px-2.5 py-1 text-xs font-semibold text-white transition ${
+                selectedRole === 'ADMIN' ? 'ring-2 ring-[#F59E0B] ring-offset-1' : 'opacity-90 hover:opacity-100'
+              }`}
             >
               Demo Admin
             </button>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} autoComplete="off" className="mt-5 space-y-4">
           {isRegister && (
             <>
               <div>
@@ -130,6 +145,8 @@ export const LoginPage: React.FC = () => {
             <input
               type="email"
               required
+              autoComplete="off"
+              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#111827]"
@@ -141,25 +158,57 @@ export const LoginPage: React.FC = () => {
             <input
               type="password"
               required
+              autoComplete="new-password"
+              placeholder="Enter password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-[#111827]"
             />
           </div>
 
-          {error && <p className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-[#DC2626]">{error}</p>}
+          {error && (
+            <div className="rounded-lg bg-red-50 p-2.5 text-xs font-medium text-[#DC2626]">
+              <span>{error}</span>
+              {!isRegister && error.toLowerCase().includes('not registered') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRegister(true);
+                    setError('');
+                  }}
+                  className="ml-1.5 font-bold text-[#4F46E5] underline"
+                >
+                  Sign up now
+                </button>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={loading}
             className="w-full rounded-xl bg-[#4F46E5] py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
           >
-            {loading ? 'Please wait...' : isRegister ? 'Register Account' : 'Sign In'}
+            {loading
+              ? 'Please wait...'
+              : isRegister
+              ? 'Register Account'
+              : selectedRole
+              ? `Sign In as ${selectedRole.charAt(0) + selectedRole.slice(1).toLowerCase()}`
+              : 'Sign In'}
           </button>
         </form>
 
         <button
-          onClick={() => setIsRegister(!isRegister)}
+          onClick={() => {
+            setIsRegister(!isRegister);
+            setSelectedRole(null);
+            setEmail('');
+            setPassword('');
+            setFullName('');
+            setOrganizationName('');
+            setError('');
+          }}
           className="mt-4 w-full text-center text-xs font-semibold text-[#4F46E5] hover:underline"
         >
           {isRegister ? 'Already have an account? Sign in' : "Don't have an account? Register"}

@@ -7,6 +7,7 @@ import com.sems.entity.Admin;
 import com.sems.entity.Attendee;
 import com.sems.entity.Organizer;
 import com.sems.entity.User;
+import com.sems.exception.ResourceNotFoundException;
 import com.sems.repository.UserRepository;
 import com.sems.security.CustomUserDetailsService;
 import com.sems.security.JwtService;
@@ -64,11 +65,13 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest req) {
+        User user = userRepository.findByEmail(req.email())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "This email is not registered. Please sign up first to login."));
+
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(req.email(), req.password()));
 
-        User user = userRepository.findByEmail(req.email())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid credentials"));
         UserDetails details = userDetailsService.loadUserByUsername(user.getEmail());
         String token = jwtService.generateToken(details, user.getRole().name());
         return new AuthResponse(token, user.getId(), user.getFullName(), user.getEmail(), user.getRole());
