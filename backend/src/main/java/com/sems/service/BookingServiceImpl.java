@@ -60,7 +60,8 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Event event = eventRepository.findById(req.eventId())
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
-        TicketTier tier = tierRepository.findById(req.tierId())
+        // Acquire MySQL row-level pessimistic write lock (SELECT ... FOR UPDATE)
+        TicketTier tier = tierRepository.findByIdForUpdate(req.tierId())
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket tier not found"));
 
         if (!tier.getEvent().getId().equals(event.getId())) {
@@ -99,8 +100,9 @@ public class BookingServiceImpl implements BookingService {
         }
 
         booking.cancel();
-        TicketTier tier = booking.getTicketTier();
-        // Encapsulated seat restoration: only via cancel()
+        TicketTier tier = tierRepository.findByIdForUpdate(booking.getTicketTier().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Ticket tier not found"));
+        // Encapsulated seat restoration: only via synchronized cancel()
         tier.cancel(booking.getQuantity());
         Booking savedCancelled = bookingRepository.save(booking);
 
@@ -185,7 +187,8 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         Event event = eventRepository.findById(req.eventId())
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found"));
-        TicketTier tier = tierRepository.findById(req.tierId())
+        // Acquire MySQL row-level pessimistic write lock (SELECT ... FOR UPDATE)
+        TicketTier tier = tierRepository.findByIdForUpdate(req.tierId())
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket tier not found"));
 
         WaitlistEntry entry = new WaitlistEntry();

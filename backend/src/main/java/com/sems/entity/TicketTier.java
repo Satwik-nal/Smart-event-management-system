@@ -44,8 +44,8 @@ public class TicketTier extends BaseEntity {
         this.availableSeats = totalSeats;
     }
 
-    /** Encapsulated seat reservation: only entry point to decrement availableSeats. */
-    public void register(int count) {
+    /** Encapsulated & thread-safe seat reservation: only entry point to decrement availableSeats. */
+    public synchronized void register(int count) {
         if (count <= 0) {
             throw new IllegalArgumentException("Registration seat count must be greater than zero");
         }
@@ -56,15 +56,15 @@ public class TicketTier extends BaseEntity {
         this.availableSeats -= count;
     }
 
-    /** Encapsulated seat cancellation: only entry point to restore availableSeats. */
-    public void cancel(int count) {
+    /** Encapsulated & thread-safe seat cancellation: only entry point to restore availableSeats. */
+    public synchronized void cancel(int count) {
         if (count <= 0) {
             throw new IllegalArgumentException("Cancellation seat count must be positive");
         }
         this.availableSeats = Math.min(this.totalSeats, this.availableSeats + count);
     }
 
-    public double getOccupancyRate() {
+    public synchronized double getOccupancyRate() {
         if (totalSeats == 0) return 0.0;
         return (double) (totalSeats - availableSeats) / totalSeats;
     }
@@ -79,6 +79,6 @@ public class TicketTier extends BaseEntity {
     public void setBasePrice(BigDecimal basePrice) { this.basePrice = basePrice; }
 
     public int getTotalSeats() { return totalSeats; }
-    public int getAvailableSeats() { return availableSeats; }
+    public synchronized int getAvailableSeats() { return availableSeats; }
     public Long getVersion() { return version; }
 }

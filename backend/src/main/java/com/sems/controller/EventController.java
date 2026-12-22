@@ -4,6 +4,7 @@ import com.sems.dto.EventDTOs.CreateEventRequest;
 import com.sems.dto.EventDTOs.EventResponse;
 import com.sems.entity.Venue;
 import com.sems.repository.VenueRepository;
+import com.sems.service.ConcurrencyLockManager;
 import com.sems.service.EventReminderScheduler;
 import com.sems.service.EventService;
 import com.sems.service.RecommendationService;
@@ -27,16 +28,19 @@ public class EventController {
     private final RecommendationService recommendationService;
     private final VenueRepository venueRepository;
     private final EventReminderScheduler reminderScheduler;
+    private final ConcurrencyLockManager lockManager;
 
     public EventController(
             EventService eventService,
             RecommendationService recommendationService,
             VenueRepository venueRepository,
-            EventReminderScheduler reminderScheduler) {
+            EventReminderScheduler reminderScheduler,
+            ConcurrencyLockManager lockManager) {
         this.eventService = eventService;
         this.recommendationService = recommendationService;
         this.venueRepository = venueRepository;
         this.reminderScheduler = reminderScheduler;
+        this.lockManager = lockManager;
     }
 
     @GetMapping("/events")
@@ -69,8 +73,13 @@ public class EventController {
     public ResponseEntity<EventResponse> createEvent(
             @Valid @RequestBody CreateEventRequest request,
             Authentication auth) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(eventService.createEvent(request, auth.getName()));
+        Long venueLockKey = "IN_PERSON".equalsIgnoreCase(request.deliveryMode())
+                ? (request.venueId() != null ? request.venueId() : 1L)
+                : null;
+        EventResponse created = lockManager.runWithVenueLock(
+                venueLockKey,
+                () -> eventService.createEvent(request, auth.getName()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PostMapping("/events/{id}/reminders")

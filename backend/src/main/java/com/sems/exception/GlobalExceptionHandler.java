@@ -2,8 +2,10 @@ package com.sems.exception;
 
 import com.sems.dto.ApiError;
 import jakarta.persistence.OptimisticLockException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -35,8 +37,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "Incorrect password. Please try again.");
     }
 
-    @ExceptionHandler(OptimisticLockException.class)
-    public ResponseEntity<ApiError> handleOptimisticLock(OptimisticLockException ex) {
+    @ExceptionHandler({
+            OptimisticLockException.class,
+            ObjectOptimisticLockingFailureException.class,
+            PessimisticLockingFailureException.class
+    })
+    public ResponseEntity<ApiError> handleConcurrencyLock(Exception ex) {
         return build(HttpStatus.CONFLICT, "Seats were booked concurrently by another user. Please retry.");
     }
 

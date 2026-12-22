@@ -1,7 +1,10 @@
 package com.sems.controller;
 
 import com.sems.dto.BookingDTOs.*;
+import com.sems.exception.ResourceNotFoundException;
+import com.sems.repository.BookingRepository;
 import com.sems.service.BookingService;
+import com.sems.service.ConcurrencyLockManager;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,24 +19,38 @@ import java.util.Map;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final BookingRepository bookingRepository;
+    private final ConcurrencyLockManager lockManager;
 
-    public BookingController(BookingService bookingService) {
+    public BookingController(
+            BookingService bookingService,
+            BookingRepository bookingRepository,
+            ConcurrencyLockManager lockManager) {
         this.bookingService = bookingService;
+        this.bookingRepository = bookingRepository;
+        this.lockManager = lockManager;
     }
 
     @PostMapping
     public ResponseEntity<BookingResponse> createBooking(
             @Valid @RequestBody CreateBookingRequest request,
             Authentication auth) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(bookingService.createBooking(request, auth.getName()));
+        BookingResponse response = lockManager.runWithTierLock(
+                request.tierId(),
+                () -> bookingService.createBooking(request, auth.getName()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/{id}/cancel")
     public ResponseEntity<BookingResponse> cancelBooking(
             @PathVariable Long id,
             Authentication auth) {
-        return ResponseEntity.ok(bookingService.cancelBooking(id, auth.getName()));
+        Long tierId = bookingRepository.findTierIdById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+        BookingResponse response = lockManager.runWithTierLock(
+                tierId,
+                () -> bookingService.cancelBooking(id, auth.getName()));
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/my")
