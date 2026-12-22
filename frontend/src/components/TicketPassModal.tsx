@@ -1,6 +1,6 @@
 import React from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import type { BookingItem } from '../types';
 
 interface TicketPassModalProps {
@@ -40,17 +40,30 @@ export const TicketPassModal: React.FC<TicketPassModalProps> = ({ booking, onClo
                 <div className="mt-1 break-all font-mono text-xs text-[#111827]">
                   {ticket.qrToken}
                 </div>
-                <span
-                  className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                    ticket.status === 'VALID'
-                      ? 'bg-green-100 text-[#16A34A]'
-                      : ticket.status === 'CHECKED_IN'
-                      ? 'bg-indigo-100 text-[#4F46E5]'
-                      : 'bg-red-100 text-[#DC2626]'
-                  }`}
-                >
-                  {ticket.status}
-                </span>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      ticket.status === 'VALID'
+                        ? 'bg-green-100 text-[#16A34A]'
+                        : ticket.status === 'CHECKED_IN'
+                        ? 'bg-indigo-100 text-[#4F46E5]'
+                        : 'bg-red-100 text-[#DC2626]'
+                    }`}
+                  >
+                    {ticket.status}
+                  </span>
+
+                  {ticket.qrCodeBase64 && (
+                    <a
+                      href={ticket.qrCodeBase64}
+                      download={`${ticket.qrToken}.png`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-slate-100"
+                    >
+                      <Download className="h-3 w-3 text-[#4F46E5]" />
+                      <span>Download QR PNG</span>
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
           ))}

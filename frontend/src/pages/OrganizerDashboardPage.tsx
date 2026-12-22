@@ -11,6 +11,7 @@ import type {
   Venue,
 } from '../types';
 import { AnalyticsChart } from '../components/AnalyticsChart';
+import { QrScannerBox } from '../components/QrScannerBox';
 
 export const OrganizerDashboardPage: React.FC = () => {
   const [analytics, setAnalytics] = useState<OrganizerAnalytics | null>(null);
@@ -67,10 +68,12 @@ export const OrganizerDashboardPage: React.FC = () => {
     loadDashboard();
   }, []);
 
-  const handleCheckIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const verifyToken = async (token: string) => {
+    const trimmed = token.trim();
+    if (!trimmed) return;
+    setQrInput(trimmed);
     try {
-      const res = await organizerApi.verifyCheckIn(qrInput.trim());
+      const res = await organizerApi.verifyCheckIn(trimmed);
       setCheckInRes(res);
       await loadDashboard();
     } catch (err: unknown) {
@@ -85,6 +88,11 @@ export const OrganizerDashboardPage: React.FC = () => {
         tierName: '-',
       });
     }
+  };
+
+  const handleCheckIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await verifyToken(qrInput);
   };
 
   const handleSendReminder = async (eventId: number) => {
@@ -199,6 +207,8 @@ export const OrganizerDashboardPage: React.FC = () => {
                 Mark Entry
               </button>
             </form>
+
+            <QrScannerBox onDetected={verifyToken} />
 
             {checkInRes && (
               <div
