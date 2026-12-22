@@ -32,15 +32,15 @@ api.interceptors.request.use((config) => {
 });
 
 export const authApi = {
-  login: async (email: string, password: string) => {
-    const { data } = await api.post<AuthUser>('/auth/login', { email, password });
+  login: async (email: string, password: string, phone: string) => {
+    const { data } = await api.post<AuthUser>('/auth/login', { email, password, phone });
     return data;
   },
   register: async (payload: {
     fullName: string;
     email: string;
     password: string;
-    phone?: string;
+    phone: string;
     role: Role;
     organizationName?: string;
     interests?: string[];

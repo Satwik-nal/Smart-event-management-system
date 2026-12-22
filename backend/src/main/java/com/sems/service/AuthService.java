@@ -49,12 +49,13 @@ public class AuthService {
             throw new IllegalArgumentException("Email already registered: " + req.email());
         }
 
+        String normalizedPhone = normalizeIndianPhone(req.phone());
         String hash = passwordEncoder.encode(req.password());
         User user = switch (req.role()) {
-            case ORGANIZER -> new Organizer(req.fullName(), req.email(), hash, req.phone(),
+            case ORGANIZER -> new Organizer(req.fullName(), req.email(), hash, normalizedPhone,
                     req.organizationName() != null ? req.organizationName() : req.fullName());
-            case ADMIN -> new Admin(req.fullName(), req.email(), hash, req.phone());
-            case ATTENDEE -> new Attendee(req.fullName(), req.email(), hash, req.phone(),
+            case ADMIN -> new Admin(req.fullName(), req.email(), hash, normalizedPhone);
+            case ATTENDEE -> new Attendee(req.fullName(), req.email(), hash, normalizedPhone,
                     toJson(req.interests() != null ? req.interests() : List.of()));
         };
 
@@ -75,6 +76,14 @@ public class AuthService {
         UserDetails details = userDetailsService.loadUserByUsername(user.getEmail());
         String token = jwtService.generateToken(details, user.getRole().name());
         return new AuthResponse(token, user.getId(), user.getFullName(), user.getEmail(), user.getRole());
+    }
+
+    private String normalizeIndianPhone(String rawPhone) {
+        String digits = rawPhone.replaceAll("\\D", "");
+        if (digits.length() == 12 && digits.startsWith("91")) {
+            digits = digits.substring(2);
+        }
+        return "+91-" + digits;
     }
 
     private String toJson(List<String> interests) {
