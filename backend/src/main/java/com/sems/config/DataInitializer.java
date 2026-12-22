@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Component
@@ -54,6 +55,13 @@ public class DataInitializer implements CommandLineRunner {
                         u.setPasswordHash(encodedDemoPassword);
                         userRepository.save(u);
                     });
+            eventRepository.findAll().stream()
+                    .filter(e -> LocalDate.of(2026, 12, 14).equals(e.getStartTime().toLocalDate()))
+                    .forEach(e -> {
+                        e.setStartTime(e.getStartTime().plusDays(9));
+                        e.setEndTime(e.getEndTime().plusDays(9));
+                        eventRepository.save(e);
+                    });
             return;
         }
 
@@ -75,8 +83,8 @@ public class DataInitializer implements CommandLineRunner {
         workshop.setDescription("Hands-on coding workshop covering OOP design patterns, REST APIs, and MySQL transactions.");
         workshop.setCategory("Technology");
         workshop.setTags("Java,Spring,OOP,Workshop");
-        workshop.setStartTime(LocalDateTime.now().plusHours(18));
-        workshop.setEndTime(LocalDateTime.now().plusHours(24));
+        workshop.setStartTime(LocalDateTime.of(2026, 12, 23, 11, 14, 16));
+        workshop.setEndTime(LocalDateTime.of(2026, 12, 23, 17, 14, 16));
         workshop.setPricingMode(PricingMode.DYNAMIC);
         workshop.setVenue(v1);
         workshop.setHallName("Lab Hall A");
