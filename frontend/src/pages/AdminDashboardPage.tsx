@@ -10,12 +10,6 @@ export const AdminDashboardPage: React.FC = () => {
   const [venues, setVenues] = useState<Venue[]>([]);
   const [notifications, setNotifications] = useState<NotificationLogItem[]>([]);
 
-  const [venueName, setVenueName] = useState('');
-  const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
-  const [maxCapacity, setMaxCapacity] = useState(500);
-  const [venueMsg, setVenueMsg] = useState('');
-
   const loadAdmin = async () => {
     try {
       const [ov, us, vs, ns] = await Promise.all([
@@ -37,16 +31,6 @@ export const AdminDashboardPage: React.FC = () => {
     loadAdmin();
   }, []);
 
-  const handleAddVenue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await adminApi.createVenue({ name: venueName, address, city, maxCapacity });
-    setVenueName('');
-    setAddress('');
-    setCity('');
-    setVenueMsg('New venue registered for scheduling!');
-    await loadAdmin();
-  };
-
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8">
       <div className="flex items-center gap-2">
@@ -54,7 +38,7 @@ export const AdminDashboardPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-[#111827]">Admin Console — Platform Governance</h1>
           <p className="text-xs text-slate-500">
-            Monitor platform-wide registrations, manage venues, audit users, and inspect Email/SMS notification logs.
+            Monitor platform-wide registrations, inspect registered venues, audit users, and view Email/SMS notification logs.
           </p>
         </div>
       </div>
@@ -93,58 +77,12 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Venues Manager */}
+        {/* Venues Registry (Read-Only) */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center gap-2 text-lg font-bold text-[#111827]">
             <Building2 className="h-5 w-5 text-[#4F46E5]" />
             <h2>Venues Registry</h2>
           </div>
-
-          <form onSubmit={handleAddVenue} className="mb-4 grid grid-cols-2 gap-2 text-xs">
-            <input
-              required
-              placeholder="Venue Name"
-              value={venueName}
-              onChange={(e) => setVenueName(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2"
-            />
-            <input
-              required
-              placeholder="City"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2"
-            />
-            <input
-              required
-              placeholder="Address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3 py-2"
-            />
-            <div className="flex gap-2">
-              <input
-                type="number"
-                min={10}
-                required
-                value={maxCapacity}
-                onChange={(e) => setMaxCapacity(Number(e.target.value))}
-                className="w-24 rounded-xl border border-slate-300 px-2 py-2"
-              />
-              <button
-                type="submit"
-                className="flex-1 rounded-xl bg-[#4F46E5] px-3 py-2 font-semibold text-white"
-              >
-                Add Venue
-              </button>
-            </div>
-          </form>
-
-          {venueMsg && (
-            <p className="mb-3 rounded-lg bg-green-50 p-2 text-xs font-semibold text-[#16A34A]">
-              {venueMsg}
-            </p>
-          )}
 
           <div className="space-y-2">
             {venues.map((v) => (
